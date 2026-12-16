@@ -1,0 +1,87 @@
+schema_version: 1
+
+context:
+  version: 7.8.7
+
+recipe:
+  name: numkong-with-alias
+  version: ${{ version }}
+
+source:
+  url: https://github.com/ashvardanian/NumKong/archive/v${{ version }}.tar.gz
+  sha256: ace1f9393e99b1e4b60e844d9c9e56f1f1709572817f3a3856d9de37baacdc8e
+
+build:
+  number: 1
+
+outputs:
+  - package:
+      name: numkong
+    build:
+      script: python -m pip install . -vv --no-deps --no-build-isolation
+    requirements:
+      build:
+        - if: build_platform != target_platform
+          then:
+            - python
+            - cross-python_${{ target_platform }}
+        - ${{ compiler('c') }}
+        - ${{ stdlib('c') }}
+        - if: osx
+          then: llvm-openmp
+        - if: linux
+          then: libgomp
+      host:
+        - python
+        - setuptools
+        - wheel
+        - pip
+        - if: osx
+          then: llvm-openmp
+        - if: linux
+          then: libgomp
+      run:
+        - python
+        - _openmp_mutex
+    tests:
+      - python:
+          imports:
+            - numkong
+          pip_check: true
+
+  - package:
+      name: simsimd
+    build:
+      script:
+        - if: unix
+          then: bash "${RECIPE_DIR}/install-simsimd.sh"
+        - if: win
+          then: call "%RECIPE_DIR%\install-simsimd.bat"
+    requirements:
+      host:
+        - python
+      run:
+        - python
+        - ${{ pin_subpackage('numkong', exact=True) }}
+    tests:
+      - python:
+          imports:
+            - numkong
+            - simsimd
+          pip_check: false
+      - script:
+          - python -c "import simsimd, numpy as np; a = np.ones(4, np.float32); assert bytes(simsimd.wsum(a, a, alpha=2, beta=1)) == (3 * a).tobytes()"
+        requirements:
+          run:
+            - numpy
+
+about:
+  homepage: https://github.com/ashvardanian/NumKong
+  summary: Portable mixed-precision BLAS-like vector math library for x86 and ARM
+  license: Apache-2.0
+  license_file: LICENSE
+
+extra:
+  recipe-maintainers:
+    - mukhery
+    - baszalmstra
