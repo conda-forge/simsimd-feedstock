@@ -18,7 +18,10 @@ outputs:
   - package:
       name: numkong
     build:
-      script: python -m pip install . -vv --no-deps --no-build-isolation
+      script:
+        - if: riscv64
+          then: NK_TARGET_RVV=0 NK_TARGET_RVVHALF=0 NK_TARGET_RVVBF16=0 python -m pip install . -vv --no-deps --no-build-isolation
+          else: python -m pip install . -vv --no-deps --no-build-isolation
     requirements:
       build:
         - if: build_platform != target_platform
@@ -82,6 +85,7 @@ about:
   license_file: LICENSE
 
 extra:
+  feedstock-name: simsimd
   recipe-maintainers:
     - mukhery
     - baszalmstra
